@@ -18221,6 +18221,23 @@ window.MYAIMS_APPOINTMENTS_VERSION='V133-IDENTITY-LINKED-WORKFLOW';
   for(const [key,label,hint] of [['s','S — Subjective','Patient-reported symptoms, functional concerns'],['o','O — Objective','Observed findings, measurements, movement'],['a','A — Assessment','Clinician interpretation and response to treatment'],['p','P — Plan','Interventions, follow-up and home programme']]){
    const l=add('label',label,form),t=add('textarea','',l);t.rows=3;t.placeholder=hint;t.value=current?.[key]||'';t.maxLength=12000;fields[key]=t;
   }
+  const templates=[
+ ['Occupational Therapy',['Daily activities / functional concerns','Functional performance / assistance required','Occupational performance interpretation','Functional goals / intervention']],
+ ['Hand Therapy',['Hand symptoms / activity limitations','Grip strength (unit), joint motion (degrees)','Hand function / response','Hand therapy plan']],
+ ['Lymphedema Management',['Swelling symptoms / onset','Limb circumference (cm), landmarks, side','Clinician assessment of swelling','Management plan / review']],
+ ['Manual Lymphatic Drainage',['Reported symptoms','Regions treated / observations','Response to intervention','Follow-up plan']],
+ ['Scar Management',['Scar symptoms / sensitivity','Scar location, dimensions, mobility','Clinician assessment of scar','Scar management plan']],
+ ['Compression Therapy',['Tolerance / reported symptoms','Garment type, fit, measurements','Clinician assessment of fit / response','Compression follow-up']],
+ ['Prosthetics',['Functional concerns / comfort','Device type, fit, observed function','Clinician assessment','Adjustment / follow-up plan']],
+ ['Orthotics',['Functional concerns / comfort','Orthosis type, fit, observed function','Clinician assessment','Adjustment / follow-up plan']]];
+  const custom=()=>Array.isArray(db.soapTemplates)?db.soapTemplates:[];
+  const tools=add('details','',form);tools.open=true;form.prepend(tools);add('summary','Specialty documentation templates',tools);
+  const picker=add('select','',tools);picker.setAttribute('aria-label','Clinical template');
+  const choices=()=>[...templates,...custom().map(x=>[x.name,x.hints])];
+  function populate(){picker.replaceChildren();choices().forEach(([name],i)=>{const o=add('option',name,picker);o.value=String(i);});}populate();
+  const hints=add('p','',tools);function apply(){const item=choices()[Number(picker.value)];if(!item)return;Object.keys(fields).forEach((k,i)=>fields[k].placeholder=item[1][i]);hints.textContent='Prompts only — enter actual findings. Existing notes are not changed.';}picker.onchange=apply;apply();
+  const editor=add('details','',tools);add('summary','Create reusable custom template',editor);const name=add('input','',editor);name.placeholder='Template name';name.maxLength=80;name.setAttribute('aria-label','Template name');const prompts=['Subjective','Objective','Assessment','Plan'].map(k=>{const l=add('label',k+' prompt',editor);const t=add('textarea','',l);t.rows=2;t.maxLength=500;return t;});
+  const msg=add('p','',editor);msg.setAttribute('role','status');const create=add('button','Save custom template',editor);create.type='button';create.onclick=()=>{const title=name.value.trim(),values=prompts.map(t=>t.value.trim());if(!title||values.some(v=>!v)){msg.textContent='Enter a name and all four prompts.';return;}if(choices().some(x=>x[0].toLowerCase()===title.toLowerCase())){msg.textContent='Template name already exists.';return;}const old=db.soapTemplates;db.soapTemplates=[...custom(),{name:title,hints:values}];try{save();}catch(e){db.soapTemplates=old;msg.textContent='Save failed.';return;}populate();picker.value=String(choices().length-1);apply();msg.textContent='Template saved. Do not include patient information in reusable prompts.';};
   const status=add('p','',form);status.setAttribute('role','status');
   const valid=()=>{const n=context();return n&&JSON.stringify(n)===JSON.stringify(c)};
   const saveBtn=add('button','Save SOAP note',form);saveBtn.type='submit';
@@ -18336,3 +18353,5 @@ window.MYAIMS_APPOINTMENTS_VERSION='V133-IDENTITY-LINKED-WORKFLOW';
 })();
 
 window.MYAIMS_PORTFOLIO_VERSION="V156";
+
+window.MYAIMS_PORTFOLIO_VERSION="V157";
