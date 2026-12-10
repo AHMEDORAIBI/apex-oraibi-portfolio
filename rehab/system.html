@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-<div style="background:#103b49;color:white;padding:8px 16px;text-align:center;font:13px system-ui">DEMO ONLY · Use fictional data only · <a href="index.html" style="color:#e5c88a">Back to portfolio</a></div>
+<div style="background:#0b1925;color:white;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font:13px system-ui"><a href="index.html" style="color:#e5c88a;text-decoration:none">← APEX ORAIBI / myAIMS</a><span>DEMO ONLY · Fictional data only</span><button id="premiumFullscreen" style="background:transparent;color:white;border:1px solid #82949c;border-radius:6px;padding:6px 12px;cursor:pointer">Full screen</button></div>
   <div class="app-shell">
     <aside class="sidebar">
       <div class="brand">
@@ -151,5 +151,7 @@
 
   <div id="toast" class="toast"></div>
   <script src="app.js"></script>
-</body>
+<script>
+(function(){const b=document.getElementById('premiumFullscreen');if(!document.fullscreenEnabled){b.hidden=true;}else{b.addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch(e){b.textContent='Full screen unavailable';}});document.addEventListener('fullscreenchange',()=>b.textContent=document.fullscreenElement?'Exit full screen':'Full screen');}const page=location.hash.slice(1);if(['dashboard','appointments','patients','billing','receipts','reports'].includes(page)){window.addEventListener('load',()=>setTimeout(()=>{document.querySelector('.nav-item[data-page="'+page+'"]')?.click();},350));}})();
+</script></body>
 </html>

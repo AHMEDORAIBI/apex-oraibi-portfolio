@@ -9571,7 +9571,7 @@ render();
   function initials(name){
     return String(name||'P').split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase();
   }
-  function draftKey(id){ return 'myaims-clinical-draft-'+id; }
+  function draftKey(id){ return 'apex-rehab-clinical-draft-'+id; }
 
   function summaryHtml(a){
     const p=patient(a.patientId)||{};
@@ -11567,7 +11567,7 @@ function ctx(){
  const sh=document.querySelector("#v55-clinical-launcher"),db=S(),pid=sh?.dataset.patientId,aid=sh?.dataset.appointmentId;
  return {p:(db.patients||[]).find(x=>String(x.id)===String(pid))||{},a:(db.appointments||[]).find(x=>String(x.id)===String(aid))||{}};
 }
-function key(){const {p,a}=ctx();return "myaims-v56-pain-"+(p.id||p.name||"p")+"-"+(a.id||a.date||"a")}
+function key(){const {p,a}=ctx();return "apex-rehab-v56-pain-"+(p.id||p.name||"p")+"-"+(a.id||a.date||"a")}
 function load(){try{draft=JSON.parse(localStorage.getItem(key()))||draft}catch(e){}}
 function saveLocal(){localStorage.setItem(key(),JSON.stringify(draft))}
 function selected(){return Object.entries(draft.areas).filter(([,v])=>v>0)}
@@ -11687,7 +11687,7 @@ function context(){
  const sh=document.querySelector("#v55-clinical-launcher"),db=S(),pid=sh?.dataset.patientId,aid=sh?.dataset.appointmentId;
  return {p:(db.patients||[]).find(x=>String(x.id)===String(pid))||{},a:(db.appointments||[]).find(x=>String(x.id)===String(aid))||{}};
 }
-function key(){const {p,a}=context();return "myaims-v57-comments-"+(p.id||p.name||"p")+"-"+(a.id||a.date||"a")}
+function key(){const {p,a}=context();return "apex-rehab-v57-comments-"+(p.id||p.name||"p")+"-"+(a.id||a.date||"a")}
 function load(){try{draft=Object.assign(draft,JSON.parse(localStorage.getItem(key()))||{})}catch(e){}}
 function persist(){localStorage.setItem(key(),JSON.stringify(draft))}
 function completion(){return Math.round(groups.filter(g=>(draft[g.id]||"").trim()).length/groups.length*100)}
@@ -15736,13 +15736,13 @@ window.MYAIMS_4D_FOUNDATION_VERSION='V100';
 /* ============================================================
  myAIMS V101 — PATIENT-LINKED ROM OBSERVATIONS (DEMO)
  Explicit patient selection and clinician-entered ROM observations.
- Stored separately under myaims-v101-rom-demo (localStorage).
+ Stored separately under apex-rehab-v101-rom-demo (localStorage).
  NOT a clinical chart integration, not an authenticated EHR.
  Does not modify the original patient/session records.
  ============================================================ */
 (function(){
 'use strict';
-const STORAGE='myaims-v101-rom-demo';
+const STORAGE='apex-rehab-v101-rom-demo';
 const ar=()=>document.documentElement.lang==='ar'||document.documentElement.dir==='rtl';
 const tr=(en,arabic)=>ar()?arabic:en;
 const root=()=>document.getElementById('v97-motion-lab');
