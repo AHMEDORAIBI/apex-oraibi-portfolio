@@ -16860,22 +16860,23 @@ function listContent(){
 }
 function receptionContent(){
  const today=state.date;
- const entries=filtered().filter(a=>a.date===today).sort((a,b)=>a.time.localeCompare(b.time));
+ const entries=filtered().filter(a=>a.date===today&&!a.archivedAt).sort((a,b)=>a.time.localeCompare(b.time));
  const columns=[
   {name:'Expected',statuses:['Scheduled','Confirmed'],color:'expected'},
   {name:'Arrived',statuses:['Checked In'],color:'arrived'},
   {name:'In treatment',statuses:['In Progress'],color:'treatment'},
-  {name:'Finished',statuses:['Completed'],color:'finished'}
+  {name:'Finished',statuses:['Completed'],color:'finished'},
+  {name:'Exceptions',statuses:['Cancelled','No Show'],color:'exceptions'}
  ];
  const clock=new Date();const isToday=today===iso(clock),now=clock.getHours()*60+clock.getMinutes();
  return `<div class="v119-reception-head"><div><span class="v128-kicker">MY AIMS · PATIENT FLOW</span><strong>Live Reception Board</strong><small>Operational status · ${safe(today)}</small></div><div class="v119-reception-clock">${isToday?clock.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):'Selected date'}</div></div>
- <div class="v119-reception-stats"><span><b>${entries.length}</b> total</span><span><b>${entries.filter(a=>a.status==='Checked In').length}</b> arrived</span><span><b>${entries.filter(a=>a.status==='In Progress').length}</b> in session</span><span><b>${entries.filter(a=>a.status==='Completed').length}</b> completed</span><span><b>${entries.filter(a=>['Scheduled','Confirmed'].includes(a.status)&&isToday&&minutes(a.time)+10<now).length}</b> overdue*</span></div>
+ <div class="v143-reception-tools"><button type="button" data-v143-register>＋ Register patient</button><button type="button" data-v116-new>＋ Book appointment</button><button type="button" data-v116-today>Today</button></div><div class="v119-reception-stats"><span><b>${entries.length}</b> total</span><span><b>${entries.filter(a=>a.status==='Checked In').length}</b> arrived</span><span><b>${entries.filter(a=>a.status==='In Progress').length}</b> in session</span><span><b>${entries.filter(a=>a.status==='Completed').length}</b> completed</span><span><b>${entries.filter(a=>['Scheduled','Confirmed'].includes(a.status)&&isToday&&minutes(a.time)+10<now).length}</b> overdue*</span></div>
  <div class="v119-kanban">${columns.map(col=>{
  const items=entries.filter(a=>col.statuses.includes(a.status));
  return `<section class="v119-lane v119-${col.color}"><header><strong>${col.name}</strong><span>${items.length}</span></header><div class="v119-lane-list">${items.map(a=>{
  const idx=data().indexOf(a),late=isToday&&['Scheduled','Confirmed'].includes(a.status)&&minutes(a.time)+10<now;
  const next=a.status==='Scheduled'?'Confirmed':a.status==='Confirmed'?'Checked In':a.status==='Checked In'?'In Progress':a.status==='In Progress'?'Completed':null;
- return `<article class="v119-patient-card"><div class="v119-patient-time">${safe(a.time)} – ${endTime(a)} ${late?'<b class="v119-late">Overdue*</b>':''}</div><strong>${safe(a.patient)}</strong><small>${safe(a.service||'Treatment')}</small><small>${safe(a.therapist||'Unassigned')}${a.room?' · '+safe(a.room):''}</small><div class="v119-card-actions">${next?`<button type="button" data-v119-next="${idx}" data-v119-target="${next}">${next==='Checked In'?'Check in':next==='In Progress'?'Start session':next==='Completed'?'Complete':'Confirm'}</button>`:''}<button type="button" data-v120-patient="${idx}">Patient</button><button type="button" data-v120-reschedule="${idx}">Reschedule</button><button type="button" data-v116-edit="${idx}">Edit</button></div></article>`;
+ return `<article class="v119-patient-card"><div class="v119-patient-time">${safe(a.time)} – ${endTime(a)} ${late?'<b class="v119-late">Overdue*</b>':''}</div><strong>${safe(a.patient)}</strong><small>${safe(a.service||'Treatment')}</small><small>${safe(a.therapist||'Unassigned')}${a.room?' · '+safe(a.room):''}</small><div class="v119-card-actions">${next?`<button type="button" data-v119-next="${idx}" data-v119-target="${next}">${next==='Checked In'?'Check in':next==='In Progress'?'Start session':next==='Completed'?'Complete':'Confirm'}</button>`:''}<button type="button" data-v120-patient="${idx}">Patient workspace</button><button type="button" data-v143-action="invoice" data-v143-index="${idx}">Invoice</button><button type="button" data-v143-action="receipt" data-v143-index="${idx}">Payment</button>${a.status==='In Progress'?`<button type="button" data-v143-action="notes" data-v143-index="${idx}">Session notes</button>`:''}<button type="button" data-v120-reschedule="${idx}">Reschedule</button><button type="button" data-v116-edit="${idx}">Edit</button></div></article>`;
  }).join('')||'<div class="v119-lane-empty">No patients in this stage</div>'}</div></section>`;
  }).join('')}</div>
  <div class="v119-footer">* Overdue is a visual indicator when the scheduled start time is more than 10 minutes past and the patient is not checked in. It does not prove the patient is absent.</div>`;
@@ -16894,17 +16895,24 @@ function render(){
  <div id="v116-dialog" class="v116-dialog" hidden></div>`;
  host.onclick=e=>{
  const b=e.target.closest('button');if(!b)return;
+ if(b.hasAttribute('data-v143-register')){document.getElementById('patientModal')?.classList.add('open');return}
+ if(b.hasAttribute('data-v143-action')){
+  const idx=Number(b.dataset.v143Index),a=data()[idx];if(!a||a.archivedAt)return;
+  const matches=(db.patients||[]).filter(p=>a.patientId?String(p.id)===String(a.patientId):String(p.name||'').trim().toLowerCase()===String(a.patient||'').trim().toLowerCase());
+  if(matches.length!==1||String(matches[0].name||'').trim().toLowerCase()!==String(a.patient||'').trim().toLowerCase()){alert('Verify the patient record before continuing.');return}
+  openV132CalendarDrawer(idx,matches[0],b.dataset.v143Action);return;
+ }
  if(b.hasAttribute('data-v119-next')){
   const idx=Number(b.dataset.v119Next),a=data()[idx],target=b.dataset.v119Target;
   const allowed={'Scheduled':'Confirmed','Confirmed':'Checked In','Checked In':'In Progress','In Progress':'Completed'};
-  if(!a||allowed[a.status]!==target)return;
+  if(!a||a.archivedAt||allowed[a.status]!==target)return;
   if(!confirm('Change '+a.patient+' status to '+target+'?'))return;
   a.status=target;save();render();return;
  }
  if(b.hasAttribute('data-v120-patient')){showPatientCard(Number(b.dataset.v120Patient));return}
  if(b.hasAttribute('data-v120-reschedule')){showQuickReschedule(Number(b.dataset.v120Reschedule));return}
  if(b.hasAttribute('data-v139-archive-view')){state.showArchived=!state.showArchived;state.view='list';render();return}
- if(b.hasAttribute('data-v116-view')){state.view=b.dataset.v116View;render();return}
+ if(b.hasAttribute('data-v116-view')){state.view=b.dataset.v116View;if(state.view==='reception')state.showArchived=false;render();return}
  if(b.hasAttribute('data-v116-prev')||b.hasAttribute('data-v116-next')){const n=b.hasAttribute('data-v116-next')?1:-1;state.date=state.view==='month'?iso(new Date(dateObj(state.date).getFullYear(),dateObj(state.date).getMonth()+n,1)):shift(state.date,n*(state.view==='week'?7:1));render();return}
  if(b.hasAttribute('data-v116-today')){state.date=iso(new Date());render();return}
  if(b.hasAttribute('data-v116-day')){state.date=b.dataset.v116Day;state.view='day';render();return}
@@ -18121,3 +18129,18 @@ window.MYAIMS_APPOINTMENTS_VERSION='V133-IDENTITY-LINKED-WORKFLOW';
 #v116-scheduler [data-v139-archive-view]{border-color:#b8d9de;background:#edf7f8;color:#126777}
 #v116-scheduler .v131-actions [data-v139-followup]{background:#eaf4f4;color:#116577;border:1px solid #b8d9de}
 `;document.head.appendChild(st);window.MYAIMS_UI_VERSION='V139-CONTEXTUAL-FOLLOWUP-ARCHIVE';})();
+
+/* V144 — patient directory search, preserving existing row actions. */
+(function(){
+ const page=document.getElementById('page-patients'), body=document.getElementById('patientsBody');
+ if(!page||!body)return;
+ const panel=body.closest('.panel');if(!panel)return;
+ const tools=document.createElement('div');tools.className='v144-directory';
+ tools.innerHTML='<div><small>PATIENT DIRECTORY</small><h3>Find a patient</h3></div><label><span>Search by name, ID, mobile or CPR</span><input type="search" placeholder="Search patient records…" autocomplete="off"></label><button type="button">Clear</button><output aria-live="polite"></output>';
+ panel.prepend(tools);const input=tools.querySelector('input'),out=tools.querySelector('output');
+ function filter(){const q=input.value.trim().toLowerCase();let visible=0;const rows=[...body.querySelectorAll('tr')];rows.forEach(row=>{const id=row.cells[0]?.textContent.trim();const p=db.patients.find(x=>String(x.id)===id);const hay=[row.cells[0]?.textContent,row.cells[1]?.textContent,row.cells[2]?.textContent,p?.cpr,p?.cprNumber,p?.CPR_Number,p?.mobile].join(' ').toLowerCase();const match=!q||hay.includes(q);row.hidden=!match;if(match)visible++});out.textContent=visible+' of '+rows.length+' records';}
+ input.addEventListener('input',filter);tools.querySelector('button').addEventListener('click',()=>{input.value='';filter();input.focus()});new MutationObserver(filter).observe(body,{childList:true,subtree:true,characterData:true});filter();
+ window.MYAIMS_PORTFOLIO_VERSION='V144';
+})();
+
+(function(){const s=document.createElement("style");s.textContent="\n#page-patients .v144-directory{display:flex;align-items:end;gap:14px;flex-wrap:wrap;padding:18px;margin-bottom:12px;background:#f1f7f7;border:1px solid #dce9e8;border-radius:14px;color:#17444c}\n.v144-directory>div{flex:1;min-width:150px}.v144-directory small{color:#886a36;font-weight:800;letter-spacing:.1em;font-size:11px}.v144-directory h3{margin:4px 0;font-size:20px}.v144-directory label{display:grid;gap:5px;flex:2;min-width:180px;font-size:12px}.v144-directory input{width:100%;min-height:44px;background:white;border:1px solid #b9cece;border-radius:9px;padding:10px;font-size:14px}.v144-directory button{min-height:44px;padding:10px 16px;border:1px solid #b9cece;background:white;border-radius:9px;color:#17444c;cursor:pointer}.v144-directory output{font-size:12px;padding:12px 0}#patientsBody tr[hidden]{display:none!important}\n#v31-workspace.open .v31-top{background:linear-gradient(120deg,#102d39,#17545b)!important;border-color:#174b55!important;padding:22px!important}#v31-workspace.open .v31-top .v31-identity h2{color:#fff!important;font-size:24px!important}#v31-workspace.open .v31-top .v31-identity p{color:#d1e2e4!important;font-size:13px!important}#v31-workspace.open .v31-top .v31-identity small{color:#e2c38c!important}#v31-workspace.open .v31-top .v31-identity>span{background:#e8d3a9!important;color:#17343d!important}#v31-workspace.open .v31-tabs button{font-size:13px!important;min-height:44px}#v31-workspace.open .v31-tabs button.active{background:#174e58!important;color:white!important}#v31-workspace.open .v31-card p{font-size:14px!important;line-height:1.65!important}#v31-workspace.open .v31-card-head h3{font-size:18px!important}#v31-workspace.open .v31-top-actions button{font-size:12px!important;min-height:42px}#v31-workspace.open .v31-top-actions button.gold{background:#d7bb82!important;color:#17343d!important;border-color:#d7bb82!important}\n@media(max-width:650px){#v31-workspace.open .v31-top{display:flex!important;flex-wrap:wrap;padding:14px!important}#v31-workspace.open .v31-top .v31-identity h2{font-size:19px!important}.v144-directory label{flex-basis:100%}}\n";document.head.appendChild(s);})();
