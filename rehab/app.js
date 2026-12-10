@@ -13442,7 +13442,7 @@ function restore(){clear3D();marks.forEach(add3D)}
 function hit(e){
  const a=A(),cv=a?.renderer?.domElement;if(!a?.raycaster||!cv)return null;
  const r=cv.getBoundingClientRect(),v=new a.THREE.Vector2(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);
- a.raycaster.setFromCamera(v,a.camera);return a.raycaster.intersectObjects(a.meshes||[],false)[0]||null;
+ a.raycaster.setFromCamera(v,a.camera);return a.raycaster.intersectObjects(a.meshes||[],false).find(h=>h.object.visible&&(a.renderer.clippingPlanes||[]).every(p=>p.distanceToPoint(h.point)>=-0.0001))||null;
 }
 function place(e){
  if(!armed)return;const h=hit(e);if(!h)return;e.stopPropagation();
@@ -13526,7 +13526,10 @@ function region(n){return (REGION_RULES.find(x=>x[1].test(n||""))||["Other / أ�
 function avg(a){const x=a.filter(m=>m.type!=="treatment"&&Number.isFinite(+m.severity));return x.length?x.reduce((s,m)=>s+(+m.severity||0),0)/x.length:0}
 function previous(cur){
  try{
-  const all=db.regionalPainMap||[],ids=[...new Set(all.map(x=>x.appointmentId).filter(x=>x&&x!==AID()))];
+  const appointments=db.appointments||[],current=appointments.find(a=>String(a.id)===String(AID()));
+  if(!current?.patientId)return null;
+  const ids=appointments.filter(a=>a.id&&String(a.id)!==String(current.id)&&String(a.patientId||'')===String(current.patientId)&&!a.archivedAt&&String(a.date||'')+String(a.time||'')<String(current.date||'')+String(current.time||'')).sort((a,b)=>(String(a.date)+String(a.time)).localeCompare(String(b.date)+String(b.time))).map(a=>a.id);
+  const all=db.regionalPainMap||[];for(let i=ids.length-1;i>=0;i--)if(!all.some(m=>m.appointmentId===ids[i]&&m.type!=='treatment'))ids.splice(i,1);
   if(!ids.length)return null;
   const id=ids[ids.length-1],arr=all.filter(x=>x.appointmentId===id);
   return {id,arr,avg:avg(arr)}
@@ -18156,14 +18159,22 @@ window.MYAIMS_APPOINTMENTS_VERSION='V133-IDENTITY-LINKED-WORKFLOW';
   ctl.target.copy(c);ctl.minDistance=Math.max(.15,d*.3);ctl.maxDistance=d*3;cam.near=.01;cam.far=Math.max(100,d*10);cam.updateProjectionMatrix();
   const dir={front:[0,0,1],back:[0,0,-1],left:[-1,0,0],right:[1,0,0]}[side];cam.position.copy(c).addScaledVector(new T.Vector3(...dir),d);ctl.update();
  }
- function apply(a,k,side){
+ function apply(a,k,side,laterality){
   const T=a.THREE,full=new T.Box3().setFromObject(a.model),s=full.getSize(new T.Vector3()),r=regions[k];
   const b=full.clone();b.min.y=full.min.y+s.y*r[1];b.max.y=full.min.y+s.y*r[2];b.min.x=full.min.x+s.x*r[3];b.max.x=full.min.x+s.x*r[4];
+  if(k!=='whole' && laterality!=='both'){const mid=(full.min.x+full.max.x)/2;if(laterality==='right')b.max.x=Math.min(b.max.x,mid);else b.min.x=Math.max(b.min.x,mid);}
   active={a,box:b,k};a.renderer.clippingPlanes=k==='whole'?[]:[new T.Plane(new T.Vector3(0,1,0),-b.min.y),new T.Plane(new T.Vector3(0,-1,0),b.max.y),new T.Plane(new T.Vector3(1,0,0),-b.min.x),new T.Plane(new T.Vector3(-1,0,0),b.max.x)];frame(a,side);
  }
  function install(){const r=document.getElementById('v61-real3d');if(!r||!r.classList.contains('open'))return;const a=window.__MYAIMS_HD_VIEWER;if(!a?.model||!a.renderer?.domElement?.isConnected)return;
- const host=r.querySelector('.v61-left');if(!host)return;let panel=host.querySelector('.v145-lens');if(!panel){panel=document.createElement('section');panel.className='v145-lens';panel.innerHTML='<small>ANATOMICAL FOCUS</small><h3>Region lens</h3><label>Area<select data-area>'+Object.entries(regions).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')+'</select></label><label>View<select data-angle><option value="front">Front</option><option value="back">Back</option><option value="left">Left</option><option value="right">Right</option></select></label><button type="button">Apply focus</button><p>Visual crop of the existing model. Select visible structures to record pain or treatment.</p>';host.prepend(panel);panel.querySelector('button').onclick=()=>{const current=window.__MYAIMS_HD_VIEWER;if(current?.model)apply(current,panel.querySelector('[data-area]').value,panel.querySelector('[data-angle]').value)};}
- if(panel._viewer!==a){panel._viewer=a;panel.querySelector('[data-area]').value='whole';active=null;}
+ const host=r.querySelector('.v61-left');if(!host)return;let panel=host.querySelector('.v145-lens');if(!panel){panel=document.createElement('section');panel.className='v145-lens';panel.innerHTML='<small>ANATOMICAL FOCUS</small><h3>Region lens</h3><label>Area<select data-area>'+Object.entries(regions).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')+'</select></label><label>Patient side<select data-side><option value="both">Both / central</option><option value="right">Right</option><option value="left">Left</option></select></label><label>View<select data-angle><option value="front">Front</option><option value="back">Back</option><option value="left">Left</option><option value="right">Right</option></select></label><button type="button">Apply focus</button><p>Regional crop of the existing model. Right/left assumes the model faces +Z; verify orientation before marking. Red: pain · Blue: treatment · Purple: both.</p>';host.prepend(panel);panel.querySelector('button').onclick=()=>{const current=window.__MYAIMS_HD_VIEWER;if(current?.model)apply(current,panel.querySelector('[data-area]').value,panel.querySelector('[data-angle]').value,panel.querySelector('[data-side]').value)};panel.querySelector('[data-area]').onchange=()=>panel.querySelector('button').click();panel.querySelector('[data-side]').onchange=()=>panel.querySelector('button').click();panel.querySelector('[data-angle]').onchange=()=>panel.querySelector('button').click();}
+ if(panel._viewer!==a){panel._viewer=a;panel.querySelector('[data-area]').value='whole';panel.querySelector('[data-side]').value='both';active=null;}
  }
- setInterval(install,500);window.MYAIMS_PORTFOLIO_VERSION='V145';
+ setInterval(install,500);window.MYAIMS_PORTFOLIO_VERSION='V146';
+})();
+
+/* V147 — illustrated region library, using existing regional viewer. */
+(function(){
+ const cards=[['whole','Whole body','M50 12a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M50 33V65 M30 55L50 35 70 55 M35 91L50 65 65 91'],['head','Head','M50 15C22 15 24 55 38 66L40 82H60L62 66C76 55 78 15 50 15Z M35 43H43 M57 43H65 M50 45L46 57H53 M43 65H57'],['neck','Neck','M35 15Q50 30 65 15L62 48 82 67 70 82H30L18 67 38 48Z'],['shoulders','Shoulders','M40 15V35L15 45 8 75 25 82 35 55H65L75 82 92 75 85 45 60 35V15'],['chest','Chest / upper back','M35 15L15 30 24 80H76L85 30 65 15 M50 25V80 M28 38Q40 50 50 45Q60 50 72 38'],['lumbar','Lower back / abdomen','M30 15Q40 45 25 80H75Q60 45 70 15 M50 20V75 M40 30H60 M40 45H60 M40 60H60'],['hip','Hip / pelvis','M20 20Q50 40 80 20L85 50 65 75 50 65 35 75 15 50Z M35 75L30 90 M65 75L70 90'],['arms','Arms / elbows','M25 12L40 18 48 48 80 65 72 82 35 64 18 24Z M35 50L48 48'],['hands','Hands / wrists','M34 90V65L20 48Q15 38 24 38L34 48V20Q40 12 44 20V40 45 10Q52 4 55 12V40 60 17Q67 12 69 20V44 75 30Q83 27 83 37L78 65 65 90Z'],['knees','Knees','M30 8L28 39Q20 53 35 61L32 92H58L60 61Q78 53 65 39L63 8 M29 48H66'],['feet','Feet / ankles','M35 10H60L58 48Q65 60 85 67Q96 82 78 85H24Q14 78 24 60Z']];
+ function install(){const panel=document.querySelector('#v61-real3d.open .v145-lens');if(!panel||panel.querySelector('.v147-library'))return;const select=panel.querySelector('[data-area]');if(!select)return;const lib=document.createElement('div');lib.className='v147-library';lib.innerHTML='<h4>Choose a body region</h4><div class="v147-grid">'+cards.map(([key,label,path])=>`<button type="button" data-region="${key}" aria-pressed="false"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="${path}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${label}</span></button>`).join('')+'</div><p>Illustrated region selector · schematic icons</p>';panel.insertBefore(lib,panel.querySelector('label'));function sync(){lib.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.region===select.value)))}lib.addEventListener('click',e=>{const b=e.target.closest('[data-region]');if(!b)return;select.value=b.dataset.region;select.dispatchEvent(new Event('change',{bubbles:true}));sync()});select.addEventListener('change',sync);sync();}
+ setInterval(install,500);window.MYAIMS_PORTFOLIO_VERSION='V147';
 })();
