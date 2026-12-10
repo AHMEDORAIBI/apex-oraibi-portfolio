@@ -18209,6 +18209,28 @@ window.MYAIMS_APPOINTMENTS_VERSION='V133-IDENTITY-LINKED-WORKFLOW';
  }
  area.addEventListener('change',renderPlan);side.addEventListener('change',renderPlan);renderPlan();
  const progress=document.createElement('section');progress.className='v149-progress';panel.append(progress);
+ const soap=document.createElement('section');soap.className='v151-plan v156-soap';panel.append(soap);
+ function renderSoap(){
+  soap.replaceChildren();const c=context();if(!c||c.region==='whole')return;
+  const add=(tag,text,parent=soap)=>{const e=document.createElement(tag);e.textContent=text;parent.append(e);return e};
+  const all=()=>Array.isArray(db.regionalSoapNotes)?db.regionalSoapNotes:[];
+  const matches=r=>r.patientId===c.patientId&&r.region===c.region&&r.side===c.side;
+  const current=all().find(r=>matches(r)&&r.appointmentId===c.appointmentId);
+  add('small','SMART DOCUMENTATION');add('h3','SOAP session notes');add('p',c.date+' · '+c.region+' · '+c.side);
+  const form=add('form','');const fields={};
+  for(const [key,label,hint] of [['s','S — Subjective','Patient-reported symptoms, functional concerns'],['o','O — Objective','Observed findings, measurements, movement'],['a','A — Assessment','Clinician interpretation and response to treatment'],['p','P — Plan','Interventions, follow-up and home programme']]){
+   const l=add('label',label,form),t=add('textarea','',l);t.rows=3;t.placeholder=hint;t.value=current?.[key]||'';t.maxLength=12000;fields[key]=t;
+  }
+  const status=add('p','',form);status.setAttribute('role','status');
+  const valid=()=>{const n=context();return n&&JSON.stringify(n)===JSON.stringify(c)};
+  const saveBtn=add('button','Save SOAP note',form);saveBtn.type='submit';
+  form.onsubmit=e=>{e.preventDefault();if(!valid()){status.textContent='Context changed. Reopen assessment.';return;}const values=Object.fromEntries(Object.entries(fields).map(([k,t])=>[k,t.value.trim()]));if(!Object.values(values).some(Boolean)){status.textContent='Enter at least one observation.';return;}const old=db.regionalSoapNotes;db.regionalSoapNotes=[...all().filter(r=>!(matches(r)&&r.appointmentId===c.appointmentId)),{...c,...values,updatedAt:new Date().toISOString()}];try{save();}catch(err){db.regionalSoapNotes=old;status.textContent='Save failed.';return;}renderSoap();soap.querySelector('[role=status]').textContent='SOAP note saved.';};
+  const prior=all().filter(r=>matches(r)&&r.appointmentId!==c.appointmentId&&String(r.date)<=String(c.date)).sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.updatedAt).localeCompare(String(a.updatedAt)));
+  const history=add('details','');add('summary','Previous SOAP notes ('+prior.length+')',history);for(const r of prior){const item=add('article','',history);add('strong',r.date,item);for(const k of ['s','o','a','p'])add('p',k.toUpperCase()+': '+(r[k]||'Not recorded'),item);}
+  const print=add('button','Print saved session note');print.type='button';print.disabled=!current;print.onclick=()=>{if(!valid()||!current)return;const patient=db.patients.find(p=>String(p.id)===c.patientId);if(!patient)return;const w=window.open('','_blank');if(!w){alert('Allow pop-ups to print.');return;}w.opener=null;const d=w.document;d.title='SOAP session note';const css=d.createElement('style');css.textContent='@page{size:A4 portrait;margin:15mm}body{font:13px Arial;color:#17343d}h1{border-bottom:3px solid #b99a61;padding-bottom:12px}p{white-space:pre-wrap;overflow-wrap:anywhere}section{break-inside:avoid}';d.head.append(css);const put=(tag,text,parent=d.body)=>{const el=d.createElement(tag);el.textContent=text;parent.append(el);return el};put('small','MY AIMS REHABILITATION CENTER W.L.L');put('h1','SOAP Session Note');put('p','DEMO · Clinician review required');put('p',patient.name+' | '+patient.id+' | '+c.date+' | '+c.region+' / '+c.side);for(const [k,label] of [['s','Subjective'],['o','Objective'],['a','Assessment'],['p','Plan']]){const sec=put('section','');put('h2',label,sec);put('p',current[k]||'Not recorded',sec);}put('p','Therapist signature: __________________');const b=put('button','Print / Save PDF');b.onclick=()=>w.print();};
+ }
+ area.addEventListener('change',renderSoap);side.addEventListener('change',renderSoap);renderSoap();
+
  const timeline=document.createElement('section');timeline.className='v152-timeline';panel.append(timeline);
  function renderTimeline(){
   timeline.replaceChildren();const c=context();if(!c||c.region==='whole')return;
@@ -18312,3 +18334,5 @@ window.MYAIMS_APPOINTMENTS_VERSION='V133-IDENTITY-LINKED-WORKFLOW';
  }render();d.showModal();}
  const nav=document.getElementById('nav');if(nav){const b=document.createElement('button');b.type='button';b.className='nav-item';b.textContent='✚ Clinical Command';b.addEventListener('click',e=>{e.stopPropagation();open()});nav.append(b);}window.MYAIMS_PORTFOLIO_VERSION='V155';
 })();
+
+window.MYAIMS_PORTFOLIO_VERSION="V156";
