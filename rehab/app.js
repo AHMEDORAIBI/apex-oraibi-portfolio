@@ -12043,7 +12043,7 @@ async function init3D(h){
  const loop=()=>{if(!app)return;app.raf=requestAnimationFrame(loop);controls.update();renderer.render(scene,camera)};loop();
 }
 function hit(e){
- if(!app)return null;const r=app.renderer.domElement.getBoundingClientRect();app.mouse.x=((e.clientX-r.left)/r.width)*2-1;app.mouse.y=-((e.clientY-r.top)/r.height)*2+1;app.raycaster.setFromCamera(app.mouse,app.camera);return app.raycaster.intersectObjects(app.meshes,false)[0]?.object||null;
+ if(!app)return null;const r=app.renderer.domElement.getBoundingClientRect();app.mouse.x=((e.clientX-r.left)/r.width)*2-1;app.mouse.y=-((e.clientY-r.top)/r.height)*2+1;app.raycaster.setFromCamera(app.mouse,app.camera);return app.raycaster.intersectObjects(app.meshes,false).find(h=>h.object.visible && (app.renderer.clippingPlanes||[]).every(p=>p.distanceToPoint(h.point)>=-0.0001))?.object||null;
 }
 function pick(e){if(e.button!==0)return;const o=hit(e);if(!o)return;toggleMesh(o)}
 function hover(e){const o=hit(e);app.renderer.domElement.style.cursor=o?"pointer":"grab"}
@@ -18144,3 +18144,26 @@ window.MYAIMS_APPOINTMENTS_VERSION='V133-IDENTITY-LINKED-WORKFLOW';
 })();
 
 (function(){const s=document.createElement("style");s.textContent="\n#page-patients .v144-directory{display:flex;align-items:end;gap:14px;flex-wrap:wrap;padding:18px;margin-bottom:12px;background:#f1f7f7;border:1px solid #dce9e8;border-radius:14px;color:#17444c}\n.v144-directory>div{flex:1;min-width:150px}.v144-directory small{color:#886a36;font-weight:800;letter-spacing:.1em;font-size:11px}.v144-directory h3{margin:4px 0;font-size:20px}.v144-directory label{display:grid;gap:5px;flex:2;min-width:180px;font-size:12px}.v144-directory input{width:100%;min-height:44px;background:white;border:1px solid #b9cece;border-radius:9px;padding:10px;font-size:14px}.v144-directory button{min-height:44px;padding:10px 16px;border:1px solid #b9cece;background:white;border-radius:9px;color:#17444c;cursor:pointer}.v144-directory output{font-size:12px;padding:12px 0}#patientsBody tr[hidden]{display:none!important}\n#v31-workspace.open .v31-top{background:linear-gradient(120deg,#102d39,#17545b)!important;border-color:#174b55!important;padding:22px!important}#v31-workspace.open .v31-top .v31-identity h2{color:#fff!important;font-size:24px!important}#v31-workspace.open .v31-top .v31-identity p{color:#d1e2e4!important;font-size:13px!important}#v31-workspace.open .v31-top .v31-identity small{color:#e2c38c!important}#v31-workspace.open .v31-top .v31-identity>span{background:#e8d3a9!important;color:#17343d!important}#v31-workspace.open .v31-tabs button{font-size:13px!important;min-height:44px}#v31-workspace.open .v31-tabs button.active{background:#174e58!important;color:white!important}#v31-workspace.open .v31-card p{font-size:14px!important;line-height:1.65!important}#v31-workspace.open .v31-card-head h3{font-size:18px!important}#v31-workspace.open .v31-top-actions button{font-size:12px!important;min-height:42px}#v31-workspace.open .v31-top-actions button.gold{background:#d7bb82!important;color:#17343d!important;border-color:#d7bb82!important}\n@media(max-width:650px){#v31-workspace.open .v31-top{display:flex!important;flex-wrap:wrap;padding:14px!important}#v31-workspace.open .v31-top .v31-identity h2{font-size:19px!important}.v144-directory label{flex-basis:100%}}\n";document.head.appendChild(s);})();
+
+/* V145 — regional crop lens, non-destructive to clinical selections. */
+(function(){
+ const regions={whole:['Whole body',0,1,0,1],head:['Head',.865,1,.28,.72],neck:['Neck',.79,.89,.32,.68],shoulders:['Shoulders',.70,.83,0,1],chest:['Chest / upper back',.61,.81,.19,.81],lumbar:['Lower back / abdomen',.49,.66,.22,.78],hip:['Hip / pelvis',.39,.55,.17,.83],arms:['Arms / elbows',.43,.78,0,1],hands:['Hands / wrists',.34,.52,0,1],knees:['Knees',.22,.35,.20,.80],feet:['Feet / ankles',0,.13,.12,.88]};
+ let active=null;
+ function frame(a,side='front'){
+  const T=a.THREE,b=active.box,c=b.getCenter(new T.Vector3()),s=b.getSize(new T.Vector3()),cam=a.camera,ctl=a.controls;
+  const v=Math.tan(cam.fov*Math.PI/360),h=v*Math.max(.15,cam.aspect),w=side==='left'||side==='right'?s.z:s.x;
+  const d=Math.max(s.y/(2*v),w/(2*h))*1.18+s.z*.5;
+  ctl.target.copy(c);ctl.minDistance=Math.max(.15,d*.3);ctl.maxDistance=d*3;cam.near=.01;cam.far=Math.max(100,d*10);cam.updateProjectionMatrix();
+  const dir={front:[0,0,1],back:[0,0,-1],left:[-1,0,0],right:[1,0,0]}[side];cam.position.copy(c).addScaledVector(new T.Vector3(...dir),d);ctl.update();
+ }
+ function apply(a,k,side){
+  const T=a.THREE,full=new T.Box3().setFromObject(a.model),s=full.getSize(new T.Vector3()),r=regions[k];
+  const b=full.clone();b.min.y=full.min.y+s.y*r[1];b.max.y=full.min.y+s.y*r[2];b.min.x=full.min.x+s.x*r[3];b.max.x=full.min.x+s.x*r[4];
+  active={a,box:b,k};a.renderer.clippingPlanes=k==='whole'?[]:[new T.Plane(new T.Vector3(0,1,0),-b.min.y),new T.Plane(new T.Vector3(0,-1,0),b.max.y),new T.Plane(new T.Vector3(1,0,0),-b.min.x),new T.Plane(new T.Vector3(-1,0,0),b.max.x)];frame(a,side);
+ }
+ function install(){const r=document.getElementById('v61-real3d');if(!r||!r.classList.contains('open'))return;const a=window.__MYAIMS_HD_VIEWER;if(!a?.model||!a.renderer?.domElement?.isConnected)return;
+ const host=r.querySelector('.v61-left');if(!host)return;let panel=host.querySelector('.v145-lens');if(!panel){panel=document.createElement('section');panel.className='v145-lens';panel.innerHTML='<small>ANATOMICAL FOCUS</small><h3>Region lens</h3><label>Area<select data-area>'+Object.entries(regions).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')+'</select></label><label>View<select data-angle><option value="front">Front</option><option value="back">Back</option><option value="left">Left</option><option value="right">Right</option></select></label><button type="button">Apply focus</button><p>Visual crop of the existing model. Select visible structures to record pain or treatment.</p>';host.prepend(panel);panel.querySelector('button').onclick=()=>{const current=window.__MYAIMS_HD_VIEWER;if(current?.model)apply(current,panel.querySelector('[data-area]').value,panel.querySelector('[data-angle]').value)};}
+ if(panel._viewer!==a){panel._viewer=a;panel.querySelector('[data-area]').value='whole';active=null;}
+ }
+ setInterval(install,500);window.MYAIMS_PORTFOLIO_VERSION='V145';
+})();
