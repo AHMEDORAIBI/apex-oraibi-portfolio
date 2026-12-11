@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>myAIMS Rehabilitation Center — Demo</title>
-  <link rel="stylesheet" href="styles.css?v=162" />
+  <link rel="stylesheet" href="styles.css?v=163" />
 </head>
-<body class="v141-workspace v162-clinical">
-<div class="v141-utility"><a href="index.html">← APEX ORAIBI / myAIMS</a><span>V162 · INTERACTIVE DEMO · Fictional data only</span><button id="premiumFullscreen">Full screen</button></div>
+<body class="v141-workspace v162-clinical v163-clinical">
+<div class="v141-utility"><a href="index.html">← APEX ORAIBI / myAIMS</a><span>V163 · INTERACTIVE DEMO · Fictional data only</span><button id="premiumFullscreen">Full screen</button></div>
   <div class="app-shell">
     <aside class="sidebar">
       <div class="brand">
@@ -74,8 +74,13 @@
           </div>
         </section>
 
-        <section class="kpis">
-          <article class="kpi"><span data-en="Active Patients" data-ar="المرضى النشطون">Active Patients</span><strong id="kpiPatients">0</strong><small data-en="Registered" data-ar="مسجل">Registered</small></article>
+        <section class="v163-clinical-grid" id="v163ClinicalPulse" aria-label="Clinical overview">
+<article><small data-en="TODAY'S VISITS" data-ar="زيارات اليوم">TODAY'S VISITS</small><strong id="v163Today">0</strong><button data-v163-page="appointments" data-en="Open calendar" data-ar="فتح التقويم">Open calendar</button></article>
+<article><small data-en="COMPLETED TODAY" data-ar="المكتملة اليوم">COMPLETED TODAY</small><strong id="v163Completed">0</strong><button data-v163-page="command" data-en="Clinical command" data-ar="مركز العمليات العلاجية">Clinical command</button></article>
+<article><small data-en="REGIONAL ASSESSMENTS" data-ar="التقييمات العلاجية">REGIONAL ASSESSMENTS</small><strong id="v163Assessments">0</strong><button data-v163-page="patients" data-en="Patient 360°" data-ar="ملف المريض 360°">Patient 360°</button></article>
+<article><small data-en="RECORDED TREATMENT PLANS" data-ar="الخطط العلاجية المسجلة">RECORDED TREATMENT PLANS</small><strong id="v163Plans">0</strong><button data-v163-page="patients" data-en="Patient directory" data-ar="دليل المرضى">Patient directory</button></article>
+</section><section class="kpis">
+          <article class="kpi"><span data-en="Registered Patients" data-ar="المرضى المسجلون">Registered Patients</span><strong id="kpiPatients">0</strong><small data-en="Registered" data-ar="مسجل">Registered</small></article>
           <article class="kpi"><span data-en="Appointments" data-ar="المواعيد">Appointments</span><strong id="kpiAppointments">0</strong><small data-en="Scheduled" data-ar="مجدولة">Scheduled</small></article>
           <article class="kpi"><span data-en="Outstanding" data-ar="الرصيد المستحق">Outstanding</span><strong id="kpiOutstanding">BHD 0.000</strong><small data-en="Patient balances" data-ar="أرصدة المرضى">Patient balances</small></article>
           <article class="kpi"><span data-en="Net Cash" data-ar="صافي النقد">Net Cash</span><strong id="kpiNet">BHD 0.000</strong><small data-en="Receipts less expenses" data-ar="المقبوضات ناقص المصروفات">Receipts less expenses</small></article>
@@ -83,7 +88,7 @@
 
         <section class="grid-2">
           <article class="panel">
-            <div class="panel-head"><h3 data-en="Upcoming Appointments" data-ar="المواعيد القادمة">Upcoming Appointments</h3></div>
+            <div class="panel-head"><h3 data-en="Recent Appointments" data-ar="آخر المواعيد">Recent Appointments</h3></div>
             <div id="dashboardAppointments" class="stack"></div>
           </article>
           <article class="panel">
@@ -150,7 +155,7 @@
   <div class="modal" id="expenseModal"><div class="modal-card"><button class="close">×</button><h3 data-en="New Expense" data-ar="مصروف جديد">New Expense</h3><form id="expenseForm"><label><span data-en="Category" data-ar="التصنيف">Category</span><select name="category"><option>Clinic Supplies</option><option>Professional Fees</option><option>Rent</option><option>Utilities</option><option>Other</option></select></label><label><span data-en="Description" data-ar="البيان">Description</span><input name="description" required></label><label><span data-en="Amount (BHD)" data-ar="المبلغ (د.ب)">Amount (BHD)</span><input name="amount" type="number" min="0" step="0.001" required></label><button class="primary" type="submit" data-en="Save Expense" data-ar="حفظ المصروف">Save Expense</button></form></div></div>
 
   <div id="toast" class="toast"></div>
-  <script src="app.js"></script>
+  <script src="app.js?v=163"></script>
 <script>
 (function(){const b=document.getElementById('premiumFullscreen');if(!document.fullscreenEnabled){b.hidden=true;}else{b.addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch(e){b.textContent='Full screen unavailable';}});document.addEventListener('fullscreenchange',()=>b.textContent=document.fullscreenElement?'Exit full screen':'Full screen');}const page=location.hash.slice(1);if(['dashboard','appointments','patients','billing','receipts','reports'].includes(page)){window.addEventListener('load',()=>setTimeout(()=>{document.querySelector('.nav-item[data-page="'+page+'"]')?.click();},350));}})();
 </script></body>
