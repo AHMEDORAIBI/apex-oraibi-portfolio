@@ -4,14 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>myAIMS Rehabilitation Center — Demo</title>
-  <link rel="stylesheet" href="styles.css?v=181" />
+  <link rel="stylesheet" href="styles.css?v=182" />
   <link rel="manifest" href="manifest.webmanifest" />
   <meta name="theme-color" content="#102c3c" />
   <link rel="apple-touch-icon" href="assets/icon-192.png" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
 </head>
 <body class="v141-workspace v162-clinical v163-clinical v164 v166">
-<div class="v141-utility"><a href="index.html">← APEX ORAIBI / myAIMS</a><span>V181 · INTERACTIVE DEMO · Fictional data only</span><button id="premiumFullscreen">Full screen</button></div>
+<div class="v141-utility"><a href="index.html">← APEX ORAIBI / myAIMS</a><span>V182 · INTERACTIVE DEMO · Fictional data only</span><button id="premiumFullscreen">Full screen</button></div>
   <div class="app-shell">
     <aside class="sidebar">
       <div class="brand">
@@ -159,7 +159,7 @@
   <div class="modal" id="expenseModal"><div class="modal-card"><button class="close">×</button><h3 data-en="New Expense" data-ar="مصروف جديد">New Expense</h3><form id="expenseForm"><label><span data-en="Category" data-ar="التصنيف">Category</span><select name="category"><option>Clinic Supplies</option><option>Professional Fees</option><option>Rent</option><option>Utilities</option><option>Other</option></select></label><label><span data-en="Description" data-ar="البيان">Description</span><input name="description" required></label><label><span data-en="Amount (BHD)" data-ar="المبلغ (د.ب)">Amount (BHD)</span><input name="amount" type="number" min="0" step="0.001" required></label><button class="primary" type="submit" data-en="Save Expense" data-ar="حفظ المصروف">Save Expense</button></form></div></div>
 
   <div id="toast" class="toast"></div>
-  <script src="app.js?v=181"></script>
+  <script src="app.js?v=182"></script>
 <script>
 (function(){const b=document.getElementById('premiumFullscreen');if(!document.fullscreenEnabled){b.hidden=true;}else{b.addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch(e){b.textContent='Full screen unavailable';}});document.addEventListener('fullscreenchange',()=>b.textContent=document.fullscreenElement?'Exit full screen':'Full screen');}const page=location.hash.slice(1);if(['dashboard','appointments','patients','billing','receipts','reports'].includes(page)){window.addEventListener('load',()=>setTimeout(()=>{document.querySelector('.nav-item[data-page="'+page+'"]')?.click();},350));}})();
 </script></body>
